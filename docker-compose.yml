@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # ========================================================
+  # Vulnerability 1: CVE-2019-9193 (COPY TO PROGRAM)
+  # ========================================================
+  vuln1_postgres:
+    build: 
+      context: ./vuln1
+      dockerfile: Dockerfile
+    container_name: dbsec_vuln1_cve
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./vuln1/init:/docker-entrypoint-initdb.d
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: supersecretadminpassword
+      POSTGRES_DB: erp_prod
+    networks:
+      - ctf_net
+
+  # ========================================================
+  # Vulnerability 2: Time-Based Blind SQLi (Web App & MySQL)
+  # ========================================================
+  vuln2_app:
+    build: 
+      context: ./vuln2
+      dockerfile: Dockerfile
+    container_name: dbsec_vuln2_app
+    ports:
+      - "5000:5000"
+    depends_on:
+      - vuln2_db
+    networks:
+      - ctf_net
+
+  vuln2_db:
+    image: mysql:8.0
+    container_name: dbsec_vuln2_db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+    volumes:
+      - ./vuln2/init:/docker-entrypoint-initdb.d
+    networks:
+      - ctf_net
+
+  # ========================================================
+  # Vulnerability 3: NoSQL Injection (MongoDB & Node/Python App)
+  # ========================================================
+  mongodb_db:
+    image: mongo:6.0
+    container_name: mongodb_db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin_user
+      MONGO_INITDB_ROOT_PASSWORD: SecureAdminPassword2026!
+      MONGO_INITDB_DATABASE: auth_db
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./vuln3/init/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    networks:
+      - nosql_net
+    restart: always
+
+  nosql_app:
+    build: ./vuln3
+    container_name: nosql_app
+    ports:
+      - "5001:5001"
+    environment:
+      MONGO_URI: "mongodb://admin_user:SecureAdminPassword2026!@mongodb_db:27017/auth_db?authSource=admin"
+    depends_on:
+      - mongodb_db
+    networks:
+      - nosql_net
+    restart: always
+
+# ========================================================
+# Networks Definition
+# ========================================================
+networks:
+  ctf_net:
+    driver: bridge
+  nosql_net:
+    driver: bridge

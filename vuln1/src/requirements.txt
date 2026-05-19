@@ -1,0 +1,5 @@
+# No Python application layer for vuln1.
+# This vulnerability exploits PostgreSQL 11.2 directly via psql / SQL commands.
+#
+# To run the solve script (vuln1/solve/exploit.py), install on the HOST:
+#   pip install psycopg2-binary==2.9.9
